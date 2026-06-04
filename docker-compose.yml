@@ -1,0 +1,31 @@
+# Standalone run of the conversion service.
+#
+# To co-locate with the Praanyx portal, copy this `ecg-conversion` service block
+# into the portal's docker-compose and put it on the portal's internal network;
+# the portal then calls http://ecg-conversion:8800 (no public exposure needed).
+services:
+  ecg-conversion:
+    build: .
+    image: ssel/ecg-db-conversion:0.1.0
+    container_name: ecg-conversion
+    environment:
+      ECG_DATA_DIR: /data
+      ECG_WORKER_CONCURRENCY: "1"
+      ECG_DEFAULT_LAYOUT: auto
+      ECG_TARGET_SAMPLING_RATE_HZ: "500"
+      ECG_OCR_ENABLED: "false"
+      # ECG_API_KEYS: "change-me"            # uncomment to require X-API-Key
+      # ECG_PUBLIC_BASE_URL: "http://ecg-conversion:8800"
+    volumes:
+      - ecg_conversion_data:/data
+    ports:
+      - "8800:8800"                          # drop this when private to a compose network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; urllib.request.urlopen('http://localhost:8800/health'); sys.exit(0)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  ecg_conversion_data:
